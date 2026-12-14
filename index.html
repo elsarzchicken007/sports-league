@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스마트 스포츠 리그전 매니저</title>
+  <!-- Tailwind CSS (반응형 디자인) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    body { font-family: 'Pretendard', sans-serif; background-color: #f1f5f9; }
+    .tv-mode .hide-on-tv { display: none !important; }
+    .tv-mode .court-card { transform: scale(1.01); }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- ==================== 1. 로그인 / 회원가입 화면 ==================== -->
+  <div id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-8">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white mb-4 shadow-lg">
+          <i data-lucide="trophy" class="w-8 h-8"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900">스포츠 리그전 운영 시스템</h1>
+        <p class="text-sm text-slate-500 mt-1">동료 교사 및 운영진 전용 실시간 관제 플랫폼</p>
+      </div>
+
+      <!-- 탭 전환 -->
+      <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-6">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 text-sm font-bold rounded-lg bg-white text-blue-600 shadow-sm transition">로그인</button>
+        <button id="tab-signup" onclick="switchAuthTab('signup')" class="py-2 text-sm font-bold rounded-lg text-slate-500 hover:text-slate-700 transition">교사 가입신청</button>
+      </div>
+
+      <!-- 로그인 폼 -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">이메일 (아이디)</label>
+          <input type="email" id="login-email" required placeholder="teacher@school.kr" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">비밀번호</label>
+          <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition">로그인하기</button>
+      </form>
+
+      <!-- 회원가입 폼 -->
+      <form id="signup-form" onsubmit="handleSignup(event)" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">성함 (교사/운영진명)</label>
+          <input type="text" id="signup-name" required placeholder="예: 홍길동 선생님" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">소속 (학교 / 부서)</label>
+          <input type="text" id="signup-org" required placeholder="예: 체육교육부" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">이메일 (아이디)</label>
+          <input type="email" id="signup-email" required placeholder="teacher@school.kr" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">비밀번호 (6자리 이상)</label>
+          <input type="password" id="signup-password" required minlength="6" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition">가입 승인 신청하기</button>
+      </form>
+
+      <div id="auth-message" class="mt-4 text-center text-sm font-medium text-rose-600 hidden"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 승인 대기 안내 화면 ==================== -->
+  <div id="pending-view" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-100">
+    <div class="bg-white max-w-md w-full rounded-2xl shadow-lg p-8 text-center">
+      <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="clock" class="w-8 h-8"></i>
+      </div>
+      <h2 class="text-xl font-extrabold text-slate-900">관리자 승인 대기 중입니다</h2>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        가입 신청이 정상 접수되었습니다.<br/>담당 관리자 교사가 승인을 완료하면 즉시 이용하실 수 있습니다.
+      </p>
+      <button onclick="handleLogout()" class="mt-6 px-6 py-2.5 bg-slate-800 text-white text-sm font-bold rounded-xl hover:bg-slate-700">로그아웃</button>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 메인 애플리케이션 화면 ==================== -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+    <!-- 상단 네비게이션 바 -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 hide-on-tv">
+      <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="bg-blue-600 p-2 rounded-lg"><i data-lucide="trophy" class="w-5 h-5"></i></div>
+          <span class="font-extrabold text-lg tracking-tight hidden sm:inline">리그전 관제센터</span>
+          <!-- 리그 선택 드롭다운 -->
+          <select id="league-selector" onchange="selectLeague(this.value)" class="bg-slate-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg border border-slate-700 outline-none max-w-[180px] sm:max-w-xs">
+            <option value="">리그를 선택하세요</option>
+          </select>
+        </div>
+
+        <nav class="flex items-center gap-1 sm:gap-2">
+          <button onclick="switchMainTab('dashboard')" id="nav-dashboard" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white flex items-center gap-1.5">
+            <i data-lucide="monitor" class="w-4 h-4"></i><span>관전/진행</span>
+          </button>
+          <button onclick="switchMainTab('create')" id="nav-create" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i><span>새 리그</span>
+          </button>
+          <button onclick="switchMainTab('admin')" id="nav-admin" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 flex items-center gap-1.5">
+            <i data-lucide="users" class="w-4 h-4"></i><span>관리자</span>
+          </button>
+          <button onclick="handleLogout()" title="로그아웃" class="p-2 text-slate-400 hover:text-white rounded-lg">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+
+      <!-- [TAB 1] 전체 관전 & 코트 운영 대시보드 -->
+      <section id="section-dashboard" class="space-y-6">
+        <!-- 리그 미선택 안내 -->
+        <div id="empty-league-banner" class="bg-white rounded-2xl p-12 text-center shadow-sm border border-slate-200">
+          <i data-lucide="clipboard-list" class="w-12 h-12 text-slate-400 mx-auto mb-3"></i>
+          <h3 class="text-lg font-bold text-slate-800">선택된 리그가 없습니다</h3>
+          <p class="text-sm text-slate-500 mt-1">상단에서 진행 중인 리그를 선택하거나 [새 리그] 탭에서 리그를 생성해 주세요.</p>
+        </div>
+
+        <!-- 선택된 리그 운영 화면 -->
+        <div id="active-league-container" class="hidden space-y-6">
+          <!-- 상단 컨트롤 바: 기기별 코트 묶음 필터 & 전광판 모드 -->
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="badge-league-type" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-blue-100 text-blue-700">랜덤 리그</span>
+                <h2 id="display-league-title" class="text-xl font-extrabold text-slate-900">리그 이름</h2>
+              </div>
+              <p id="display-league-meta" class="text-xs text-slate-500 mt-0.5">총 2코트 · 태블릿당 2코트 배정</p>
+            </div>
+
+            <!-- 기기별 코트 그룹 선택 탭 (예: 전체 관제 | 1-2코트 | 3-4코트) -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="court-group-tabs" class="flex flex-wrap bg-slate-100 p-1 rounded-xl gap-1"></div>
+              <button onclick="toggleTvMode()" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i><span id="tv-mode-label">전광판 모드</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 코트별 [현재 진행 중] & [다음 대기 순번] 그리드 -->
+          <div id="courts-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- JS로 코트 카드 동적 렌더링 -->
+          </div>
+
+          <!-- 하단 영역: 실시간 순위표 & 출전 경기 수 현황 -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 실시간 순위표 (2/3 차지) -->
+            <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-extrabold text-slate-800 flex items-center gap-2">
+                  <i data-lucide="award" class="w-5 h-5 text-amber-500"></i><span>실시간 순위표</span>
+                </h3>
+                <button onclick="exportStandingsCSV()" class="hide-on-tv text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>엑셀(CSV) 저장
+                </button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                    <tr>
+                      <th class="py-3 px-4 text-center w-14">순위</th>
+                      <th class="py-3 px-4">선수 / 팀명</th>
+                      <th class="py-3 px-3 text-center">경기</th>
+                      <th class="py-3 px-3 text-center text-blue-600">승</th>
+                      <th class="py-3 px-3 text-center text-slate-500">무</th>
+                      <th class="py-3 px-3 text-center text-rose-500">패</th>
+                      <th class="py-3 px-3 text-center">득실</th>
+                      <th class="py-3 px-4 text-center font-extrabold text-slate-900">승점</th>
+                    </tr>
+                  </thead>
+                  <tbody id="standings-tbody" class="divide-y divide-slate-100 font-medium">
+                    <!-- JS 동적 렌더링 -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 경기 기록 로그 & 출전 횟수 균등 현황 (1/3 차지) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+              <div class="px-5 py-4 border-b border-slate-100">
+                <h3 class="font-extrabold text-slate-800 flex items-center gap-2">
+                  <i data-lucide="history" class="w-5 h-5 text-blue-600"></i><span>최근 종료 경기 기록</span>
+                </h3>
+              </div>
+              <div id="recent-matches-list" class="p-4 space-y-2.5 max-h-96 overflow-y-auto flex-1 text-sm">
+                <!-- JS 동적 렌더링 -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- [TAB 2] 새 리그 생성 마법사 -->
+      <section id="section-create" class="hidden max-w-3xl mx-auto">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+          <h2 class="text-xl font-extrabold text-slate-900 mb-6 flex items-center gap-2">
+            <i data-lucide="plus-square" class="w-6 h-6 text-blue-600"></i><span>새 스포츠 리그 생성</span>
+          </h2>
+
+          <form onsubmit="handleCreateLeague(event)" class="space-y-6">
+            <!-- 기본 정보 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">리그명</label>
+                <input type="text" id="new-league-title" required placeholder="예: 2학년 3반 배드민턴 리그" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">리그 운영 방식</label>
+                <select id="new-league-mode" onchange="toggleLeagueModeOptions()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none font-bold">
+                  <option value="random">3. 랜덤 리그전 (출석인원 매칭 · 경기수 균등)</option>
+                  <option value="individual">1. 개인 리그전 (1:1 풀리그)</option>
+                  <option value="team">2. 팀 리그전 (팀 인원 지정 풀리그)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 경기장(코트) 및 기기 배정 설정 -->
+            <div class="p-4 bg-blue-50/70 rounded-xl border border-blue-100 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-blue-900 mb-1">전체 경기장(코트) 수</label>
+                <input type="number" id="new-court-count" min="1" max="12" value="2" required class="w-full px-3 py-2 rounded-lg border border-blue-200 bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-blue-900 mb-1">태블릿 1대당 담당 코트 수</label>
+                <input type="number" id="new-courts-per-device" min="1" max="12" value="2" required class="w-full px-3 py-2 rounded-lg border border-blue-200 bg-white font-bold" />
+                <p class="text-[11px] text-blue-700 mt-1">예: 코트 4개, 입력 2 → [1-2코트], [3-4코트] 묶음</p>
+              </div>
+              <div id="team-size-wrapper">
+                <label class="block text-xs font-bold text-blue-900 mb-1">팀당 인원수 (예: 복식=2)</label>
+                <input type="number" id="new-team-size" min="1" max="15" value="2" required class="w-full px-3 py-2 rounded-lg border border-blue-200 bg-white font-bold" />
+              </div>
+            </div>
+
+            <!-- 승점 규칙 설정 -->
+            <div class="grid grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">승리 승점</label>
+                <input type="number" id="pts-win" value="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">무승부 승점</label>
+                <input type="number" id="pts-draw" value="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">패배 승점</label>
+                <input type="number" id="pts-loss" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold" />
+              </div>
+            </div>
+
+            <!-- 참가자(출석 학생) 명단 입력 -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-bold text-slate-700">참가자(출석 인원) 명단 — 쉼표(,) 또는 줄바꿈으로 구분</label>
+                <span id="participant-counter" class="text-xs font-bold text-blue-600">0명 입력됨</span>
+              </div>
+              <textarea id="new-participants" rows="4" oninput="updateParticipantCount()" required placeholder="김민수, 이지훈, 박서연, 최유진, 정우성, 강하늘, 조민재, 윤서아" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
+              <p class="text-xs text-slate-500 mt-1">※ 팀 리그전 선택 시 입력된 순서대로 팀당 인원수만큼 자동 편성되며, 랜덤 리그전은 출석 인원 중 경기 수가 적은 인원을 우선 자동 배정합니다.</p>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-lg transition">
+              리그 생성 및 코트 배정 시작하기
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- [TAB 3] 관리자 설정 (동료 교사 가입 승인 & 리그 삭제) -->
+      <section id="section-admin" class="hidden max-w-4xl mx-auto space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+            <i data-lucide="user-check" class="w-5 h-5 text-emerald-600"></i><span>동료 교사 / 운영진 가입 승인 관리</span>
+          </h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+                <tr>
+                  <th class="py-3 px-4">성함</th>
+                  <th class="py-3 px-4">소속</th>
+                  <th class="py-3 px-4">이메일</th>
+                  <th class="py-3 px-4">상태</th>
+                  <th class="py-3 px-4 text-right">관리</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody" class="divide-y divide-slate-100">
+                <!-- JS 동적 렌더링 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+            <i data-lucide="trash-2" class="w-5 h-5 text-rose-600"></i><span>리그 데이터 관리</span>
+          </h2>
+          <div id="admin-leagues-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Firebase SDK (v10 Modular) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, onSnapshot, query, orderBy, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // [필수 설정] 아래 firebaseConfig 값을 본인의 Firebase 프로젝트 설정으로 교체하세요!
+    // =========================================================================
+   const firebaseConfig = {
+    apiKey: "AIzaSyBmLqv0H3aDxhm-kMMPvIIawf0ngVv2AMA",
+    authDomain: "school-league-5e4b8.firebaseapp.com",
+    projectId: "school-league-5e4b8",
+    storageBucket: "school-league-5e4b8.firebasestorage.app",
+    messagingSenderId: "901330855641",
+    appId: "1:901330855641:web:3f34ad07de5cbeabdcc0c8",
+    measurementId: "G-2T1VD9NL2K"
+  };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUserProfile = null;
+    let leaguesMap = {};
+    let currentLeagueId = null;
+    let selectedCourtGroup = 'ALL'; // 'ALL' 또는 '0-1' 형태의 인덱스 범위
+
+    // -------------------- 인증 및 권한 제어 --------------------
+    window.switchAuthTab = (tab) => {
+      document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('signup-form').classList.toggle('hidden', tab !== 'signup');
+      document.getElementById('tab-login').className = tab === 'login' ? 'py-2 text-sm font-bold rounded-lg bg-white text-blue-600 shadow-sm transition' : 'py-2 text-sm font-bold rounded-lg text-slate-500 transition';
+      document.getElementById('tab-signup').className = tab === 'signup' ? 'py-2 text-sm font-bold rounded-lg bg-white text-blue-600 shadow-sm transition' : 'py-2 text-sm font-bold rounded-lg text-slate-500 transition';
+      document.getElementById('auth-message').classList.add('hidden');
+    };
+
+    window.handleSignup = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('signup-name').value.trim();
+      const org = document.getElementById('signup-org').value.trim();
+      const email = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          name, org, email, status: "pending", role: "teacher", createdAt: Date.now()
+        });
+      } catch (err) {
+        showAuthMsg("가입 신청 오류: " + err.message);
+      }
+    };
+
+    window.handleLogin = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        showAuthMsg("로그인 실패: 이메일 또는 비밀번호를 확인하세요.");
+      }
+    };
+
+    window.handleLogout = () => signOut(auth);
+
+    function showAuthMsg(msg) {
+      const el = document.getElementById('auth-message');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        document.getElementById('auth-view').classList.remove('hidden');
+        document.getElementById('pending-view').classList.add('hidden');
+        document.getElementById('app-view').classList.add('hidden');
+        return;
+      }
+
+      const userSnap = await getDoc(doc(db, "users", user.uid));
+      if (!userSnap.exists() || userSnap.data().status !== "approved") {
+        document.getElementById('auth-view').classList.add('hidden');
+        document.getElementById('pending-view').classList.remove('hidden');
+        document.getElementById('app-view').classList.add('hidden');
+        return;
+      }
+
+      currentUserProfile = { uid: user.uid, ...userSnap.data() };
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('pending-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      initRealtimeListeners();
+    });
+
+    // -------------------- 실시간 DB 구독 --------------------
+    function initRealtimeListeners() {
+      // 리그 목록 실시간 동기화
+      onSnapshot(query(collection(db, "leagues"), orderBy("createdAt", "desc")), (snapshot) => {
+        leaguesMap = {};
+        const selector = document.getElementById('league-selector');
+        const adminList = document.getElementById('admin-leagues-list');
+        selector.innerHTML = '<option value="">리그를 선택하세요</option>';
+        adminList.innerHTML = '';
+
+        snapshot.forEach((docSnap) => {
+          const data = { id: docSnap.id, ...docSnap.data() };
+          leaguesMap[data.id] = data;
+          const opt = document.createElement('option');
+          opt.value = data.id;
+          opt.textContent = data.title;
+          if (data.id === currentLeagueId) opt.selected = true;
+          selector.appendChild(opt);
+
+          adminList.innerHTML += `
+            <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border">
+              <div>
+                <span class="font-bold text-slate-800">${data.title}</span>
+                <span class="text-xs text-slate-500 ml-2">(${data.courtCount}코트 · ${getModeName(data.mode)})</span>
+              </div>
+              <button onclick="deleteLeague('${data.id}')" class="px-3 py-1 bg-rose-100 text-rose-700 text-xs font-bold rounded-lg hover:bg-rose-200">삭제</button>
+            </div>`;
+        });
+
+        if (!currentLeagueId && snapshot.docs.length > 0) {
+          selectLeague(snapshot.docs[0].id);
+        } else if (currentLeagueId && leaguesMap[currentLeagueId]) {
+          renderDashboard();
+        } else {
+          document.getElementById('empty-league-banner').classList.remove('hidden');
+          document.getElementById('active-league-container').classList.add('hidden');
+        }
+      });
+
+      // 교사 회원 목록 실시간 동기화
+      onSnapshot(collection(db, "users"), (snapshot) => {
+        const tbody = document.getElementById('admin-users-tbody');
+        tbody.innerHTML = '';
+        snapshot.forEach((docSnap) => {
+          const u = { id: docSnap.id, ...docSnap.data() };
+          const isApproved = u.status === 'approved';
+          tbody.innerHTML += `
+            <tr>
+              <td class="py-3 px-4 font-bold">${u.name}</td>
+              <td class="py-3 px-4 text-slate-600">${u.org}</td>
+              <td class="py-3 px-4 text-slate-500">${u.email}</td>
+              <td class="py-3 px-4">
+                <span class="px-2 py-0.5 text-xs font-bold rounded-full ${isApproved ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                  ${isApproved ? '승인됨' : '승인 대기'}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right space-x-1">
+                ${!isApproved ? `<button onclick="approveUser('${u.id}')" class="px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700">승인</button>` : ''}
+                ${u.uid !== currentUserProfile?.uid ? `<button onclick="revokeUser('${u.id}')" class="px-2.5 py-1 bg-slate-200 text-slate-700 text-xs font-bold rounded-lg hover:bg-slate-300">대기전환</button>` : ''}
+              </td>
+            </tr>`;
+        });
+      });
+    }
+
+    window.approveUser = (uid) => updateDoc(doc(db, "users", uid), { status: "approved" });
+    window.revokeUser = (uid) => updateDoc(doc(db, "users", uid), { status: "pending" });
+    window.deleteLeague = async (id) => {
+      if (!confirm("정말 이 리그 데이터를 삭제하시겠습니까?")) return;
+      await deleteDoc(doc(db, "leagues", id));
+      if (currentLeagueId === id) currentLeagueId = null;
+    };
+
+    // -------------------- 탭 & UI 전환 --------------------
+    window.switchMainTab = (tab) => {
+      ['dashboard', 'create', 'admin'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        btn.className = t === tab
+          ? 'px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white flex items-center gap-1.5'
+          : 'px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 flex items-center gap-1.5';
+      });
+    };
+
+    window.toggleTvMode = () => {
+      document.body.classList.toggle('tv-mode');
+      const isTv = document.body.classList.contains('tv-mode');
+      document.getElementById('tv-mode-label').textContent = isTv ? '일반 모드 복귀' : '전광판 모드';
+    };
+
+    window.toggleLeagueModeOptions = () => {
+      const mode = document.getElementById('new-league-mode').value;
+      const teamWrapper = document.getElementById('team-size-wrapper');
+      if (mode === 'individual') {
+        teamWrapper.classList.add('opacity-40');
+        document.getElementById('new-team-size').value = 1;
+      } else {
+        teamWrapper.classList.remove('opacity-40');
+        if (document.getElementById('new-team-size').value == 1) document.getElementById('new-team-size').value = 2;
+      }
+    };
+
+    window.updateParticipantCount = () => {
+      const raw = document.getElementById('new-participants').value;
+      const list = raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+      document.getElementById('participant-counter').textContent = `${list.length}명 입력됨`;
+    };
+
+    // -------------------- 새 리그 생성 & 대진표/랜덤 매칭 엔진 --------------------
+    window.handleCreateLeague = async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('new-league-title').value.trim();
+      const mode = document.getElementById('new-league-mode').value;
+      const courtCount = parseInt(document.getElementById('new-court-count').value);
+      const courtsPerDevice = parseInt(document.getElementById('new-courts-per-device').value);
+      const teamSize = mode === 'individual' ? 1 : parseInt(document.getElementById('new-team-size').value);
+      const pts = {
+        win: parseInt(document.getElementById('pts-win').value),
+        draw: parseInt(document.getElementById('pts-draw').value),
+        loss: parseInt(document.getElementById('pts-loss').value)
+      };
+
+      const rawNames = document.getElementById('new-participants').value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+      if (rawNames.length < teamSize * 2) {
+        alert(`최소 ${teamSize * 2}명 이상의 참가자가 필요합니다.`);
+        return;
+      }
+
+      // 참가자 통계 객체 초기화 (개인/랜덤은 개인별, 팀은 팀별)
+      let entities = [];
+      let queue = []; // 대기 중인 경기 목록 (개인/팀 리그용)
+
+      if (mode === 'team') {
+        for (let i = 0; i < rawNames.length; i += teamSize) {
+          const members = rawNames.slice(i, i + teamSize);
+          if (members.length === teamSize) {
+            entities.push({ id: `T${entities.length + 1}`, name: `${entities.length + 1}팀 (${members.join('·')})`, members, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
+          }
+        }
+        queue = generateRoundRobinMatches(entities);
+      } else if (mode === 'individual') {
+        entities = rawNames.map((name, idx) => ({ id: `P${idx + 1}`, name, members: [name], played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
+        queue = generateRoundRobinMatches(entities);
+      } else {
+        // 랜덤 리그: 개인별 통계 생성
+        entities = rawNames.map((name, idx) => ({ id: `P${idx + 1}`, name, members: [name], played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
+      }
+
+      // 코트별 슬롯 초기화: 각 코트는 { current: match|null, next: match|null } 구조
+      const courts = [];
+      for (let c = 0; c < courtCount; c++) {
+        courts.push({ courtNum: c + 1, current: null, next: null });
+      }
+
+      const leagueData = {
+        title, mode, courtCount, courtsPerDevice, teamSize, pts,
+        entities, queue, courts, completedMatches: [], createdAt: Date.now()
+      };
+
+      // 초기 코트 배정 (현재 경기 + 다음 대기 경기 채우기)
+      fillEmptyCourtSlots(leagueData);
+
+      const newId = "league_" + Date.now();
+      await setDoc(doc(db, "leagues", newId), leagueData);
+      selectedCourtGroup = 'ALL';
+      selectLeague(newId);
+      switchMainTab('dashboard');
+    };
+
+    // 풀리그 대진표 생성기
+    function generateRoundRobinMatches(entities) {
+      const matches = [];
+      for (let i = 0; i < entities.length; i++) {
+        for (let j = i + 1; j < entities.length; j++) {
+          matches.push({
+            id: `M_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+            teamA: { name: entities[i].name, ids: [entities[i].id] },
+            teamB: { name: entities[j].name, ids: [entities[j].id] },
+            scoreA: 0, scoreB: 0
+          });
+        }
+      }
+      return matches;
+    }
+
+    // 비어있는 코트 슬롯(current -> next 순)을 자동으로 채우는 핵심 로직
+    function fillEmptyCourtSlots(league) {
+      // 현재 코트에서 뛰거나 다음 대기로 잡혀 있는 인원 ID 집합 (중복 배정 방지)
+      const getBusyPlayerIds = () => {
+        const busy = new Set();
+        league.courts.forEach(c => {
+          [c.current, c.next].forEach(m => {
+            if (m) {
+              m.teamA.ids.forEach(id => busy.add(id));
+              m.teamB.ids.forEach(id => busy.add(id));
+            }
+          });
+        });
+        return busy;
+      };
+
+      // 1단계: current가 비어있으면 next를 끌어올림
+      league.courts.forEach(c => {
+        if (!c.current && c.next) {
+          c.current = c.next;
+          c.next = null;
+        }
+      });
+
+      // 2단계: 빈 current 슬롯부터 채우고, 그다음 빈 next 슬롯 채우기
+      ['current', 'next'].forEach(slotKey => {
+        league.courts.forEach(c => {
+          if (c[slotKey]) return;
+
+          if (league.mode === 'individual' || league.mode === 'team') {
+            // 풀리그 대기열에서 현재 코트에 배정되지 않은 선수의 경기 우선 추출
+            const busy = getBusyPlayerIds();
+            let idx = league.queue.findIndex(m =>
+              !m.teamA.ids.some(id => busy.has(id)) && !m.teamB.ids.some(id => busy.has(id))
+            );
+            if (idx === -1 && league.queue.length > 0) idx = 0; // 대기 인원이 부족하면 순서대로 배정
+            if (idx !== -1) {
+              c[slotKey] = league.queue.splice(idx, 1)[0];
+            }
+          } else if (league.mode === 'random') {
+            // 랜덤 리그: 출전 경기 수가 가장 적은 대기 인원을 우선 선발하여 매칭
+            const match = createBalancedRandomMatch(league, getBusyPlayerIds());
+            if (match) c[slotKey] = match;
+          }
+        });
+      });
+    }
+
+    // 랜덤 리그 공정 매칭 알고리즘 (누적 출전 수 + 대기 배정 수 기준 최소 인원 우선)
+    function createBalancedRandomMatch(league, busyIds) {
+      const needed = league.teamSize * 2;
+      // 현재 코트/대기열에 없는 인원 필터링
+      let available = league.entities.filter(e => !busyIds.has(e.id));
+      // 만약 코트가 너무 많아 가용 인원이 부족하면 전체 인원에서 선발
+      if (available.length < needed) available = [...league.entities];
+      if (available.length < needed) return null;
+
+      // 무작위 셔플 후 '출전 경기 수(played)' 오름차순 정렬
+      available.sort(() => Math.random() - 0.5);
+      available.sort((a, b) => a.played - b.played);
+
+      const picked = available.slice(0, needed);
+      // 선발된 인원들도 섞어서 A팀 / B팀 구성
+      picked.sort(() => Math.random() - 0.5);
+      const teamAMembers = picked.slice(0, league.teamSize);
+      const teamBMembers = picked.slice(league.teamSize, needed);
+
+      return {
+        id: `R_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+        teamA: { name: teamAMembers.map(m => m.name).join(' · '), ids: teamAMembers.map(m => m.id) },
+        teamB: { name: teamBMembers.map(m => m.name).join(' · '), ids: teamBMembers.map(m => m.id) },
+        scoreA: 0, scoreB: 0
+      };
+    }
+
+    // -------------------- 실시간 스코어 조작 & 경기 종료 (트랜잭션) --------------------
+    window.adjustScore = async (courtIdx, team, delta) => {
+      const leagueRef = doc(db, "leagues", currentLeagueId);
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(leagueRef);
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const match = data.courts[courtIdx]?.current;
+        if (!match) return;
+        if (team === 'A') match.scoreA = Math.max(0, match.scoreA + delta);
+        if (team === 'B') match.scoreB = Math.max(0, match.scoreB + delta);
+        tx.update(leagueRef, { courts: data.courts });
+      });
+    };
+
+    window.finishMatch = async (courtIdx) => {
+      const leagueRef = doc(db, "leagues", currentLeagueId);
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(leagueRef);
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const court = data.courts[courtIdx];
+        const match = court?.current;
+        if (!match) return;
+
+        // 승패 및 순위 통계 반영
+        const isAWin = match.scoreA > match.scoreB;
+        const isBWin = match.scoreB > match.scoreA;
+        const isDraw = match.scoreA === match.scoreB;
+
+        const updateEntityStats = (ids, gf, ga, win, draw, loss) => {
+          ids.forEach(id => {
+            const ent = data.entities.find(e => e.id === id);
+            if (!ent) return;
+            ent.played += 1;
+            ent.gf += gf;
+            ent.ga += ga;
+            if (win) { ent.w += 1; ent.pts += data.pts.win; }
+            else if (draw) { ent.d += 1; ent.pts += data.pts.draw; }
+            else { ent.l += 1; ent.pts += data.pts.loss; }
+          });
+        };
+
+        updateEntityStats(match.teamA.ids, match.scoreA, match.scoreB, isAWin, isDraw, isBWin);
+        updateEntityStats(match.teamB.ids, match.scoreB, match.scoreA, isBWin, isDraw, isAWin);
+
+        // 종료 기록 저장
+        data.completedMatches.unshift({
+          courtNum: court.courtNum,
+          teamA: match.teamA.name,
+          teamB: match.teamB.name,
+          scoreA: match.scoreA,
+          scoreB: match.scoreB,
+          finishedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+        });
+
+        // 현재 코트 비우고 다음 대기 경기 승계 및 새 대기 경기 생성
+        court.current = null;
+        fillEmptyCourtSlots(data);
+
+        tx.update(leagueRef, {
+          entities: data.entities,
+          queue: data.queue,
+          courts: data.courts,
+          completedMatches: data.completedMatches
+        });
+      });
+    };
+
+    // 랜덤 리그 수동 다음 경기 생성 버튼 (대기열이 비어있을 때)
+    window.generateNextRandomForCourt = async (courtIdx) => {
+      const leagueRef = doc(db, "leagues", currentLeagueId);
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(leagueRef);
+        if (!snap.exists()) return;
+        const data = snap.data();
+        fillEmptyCourtSlots(data);
+        tx.update(leagueRef, { courts: data.courts });
+      });
+    };
+
+    // -------------------- 대시보드 렌더링 --------------------
+    window.selectLeague = (id) => {
+      currentLeagueId = id;
+      selectedCourtGroup = 'ALL';
+      renderDashboard();
+    };
+
+    window.selectCourtGroup = (groupKey) => {
+      selectedCourtGroup = groupKey;
+      renderDashboard();
+    };
+
+    function getModeName(mode) {
+      return mode === 'random' ? '랜덤 리그전' : mode === 'team' ? '팀 리그전' : '개인 리그전';
+    }
+
+    function renderDashboard() {
+      const league = leaguesMap[currentLeagueId];
+      if (!league) return;
+
+      document.getElementById('empty-league-banner').classList.add('hidden');
+      document.getElementById('active-league-container').classList.remove('hidden');
+
+      document.getElementById('badge-league-type').textContent = getModeName(league.mode);
+      document.getElementById('display-league-title').textContent = league.title;
+      document.getElementById('display-league-meta').textContent =
+        `총 ${league.courtCount}개 코트 운영 · 기기당 ${league.courtsPerDevice}코트 묶음 배정 · 참가 ${league.entities.length}${league.mode === 'team' ? '팀' : '명'}`;
+
+      // 기기별 코트 묶음 탭 생성 (전체 관제 | 1-2코트 | 3-4코트 ...)
+      const tabsEl = document.getElementById('court-group-tabs');
+      tabsEl.innerHTML = `
+        <button onclick="selectCourtGroup('ALL')" class="px-3 py-1.5 text-xs font-extrabold rounded-lg transition ${selectedCourtGroup === 'ALL' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200'}">
+          전체 관제 (${league.courtCount}코트)
+        </button>`;
+
+      const step = league.courtsPerDevice || 1;
+      for (let start = 0; start < league.courtCount; start += step) {
+        const end = Math.min(start + step - 1, league.courtCount - 1);
+        const key = `${start}-${end}`;
+        const label = start === end ? `${start + 1}코트 전담` : `${start + 1}~${end + 1}코트 전담`;
+        tabsEl.innerHTML += `
+          <button onclick="selectCourtGroup('${key}')" class="px-3 py-1.5 text-xs font-extrabold rounded-lg transition ${selectedCourtGroup === key ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200'}">
+            ${label}
+          </button>`;
+      }
+
+      // 선택된 코트 그룹에 해당하는 코트 카드 렌더링
+      const courtsGrid = document.getElementById('courts-grid');
+      courtsGrid.innerHTML = '';
+
+      let visibleCourts = league.courts.map((c, idx) => ({ ...c, idx }));
+      if (selectedCourtGroup !== 'ALL') {
+        const [s, e] = selectedCourtGroup.split('-').map(Number);
+        visibleCourts = visibleCourts.filter(c => c.idx >= s && c.idx <= e);
+      }
+
+      visibleCourts.forEach(c => {
+        const cur = c.current;
+        const nxt = c.next;
+        courtsGrid.innerHTML += `
+          <div class="court-card bg-white rounded-2xl shadow-md border-2 border-slate-200 overflow-hidden flex flex-col">
+            <!-- 코트 헤더 -->
+            <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
+              <span class="font-extrabold text-base tracking-wide flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                제 ${c.courtNum} 경기장 (COURT ${c.courtNum})
+              </span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ON COURT</span>
+            </div>
+
+            <!-- 현재 진행 중 경기 영역 -->
+            <div class="p-5 flex-1 flex flex-col justify-center bg-gradient-to-b from-white to-slate-50">
+              ${cur ? `
+                <div class="grid grid-cols-11 items-center gap-2 text-center my-2">
+                  <!-- A팀/선수 -->
+                  <div class="col-span-4 bg-blue-50 border border-blue-100 rounded-xl p-3">
+                    <div class="text-xs font-bold text-blue-600 mb-1">HOME</div>
+                    <div class="font-extrabold text-base sm:text-lg text-slate-900 break-keep leading-snug">${cur.teamA.name}</div>
+                    <div class="mt-3 flex items-center justify-center gap-2 hide-on-tv">
+                      <button onclick="adjustScore(${c.idx}, 'A', -1)" class="w-8 h-8 rounded-lg bg-white border border-slate-300 font-extrabold text-slate-700 hover:bg-slate-100">-</button>
+                      <button onclick="adjustScore(${c.idx}, 'A', 1)" class="w-10 h-8 rounded-lg bg-blue-600 font-extrabold text-white hover:bg-blue-700">+1</button>
+                    </div>
+                  </div>
+
+                  <!-- 실시간 스코어 -->
+                  <div class="col-span-3 flex flex-col items-center justify-center">
+                    <div class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                      <span>${cur.scoreA}</span><span class="text-slate-300 mx-1">:</span><span>${cur.scoreB}</span>
+                    </div>
+                    <button onclick="finishMatch(${c.idx})" class="hide-on-tv mt-3 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-lg shadow-sm transition">
+                      경기 종료
+                    </button>
+                  </div>
+
+                  <!-- B팀/선수 -->
+                  <div class="col-span-4 bg-rose-50 border border-rose-100 rounded-xl p-3">
+                    <div class="text-xs font-bold text-rose-600 mb-1">AWAY</div>
+                    <div class="font-extrabold text-base sm:text-lg text-slate-900 break-keep leading-snug">${cur.teamB.name}</div>
+                    <div class="mt-3 flex items-center justify-center gap-2 hide-on-tv">
+                      <button onclick="adjustScore(${c.idx}, 'B', -1)" class="w-8 h-8 rounded-lg bg-white border border-slate-300 font-extrabold text-slate-700 hover:bg-slate-100">-</button>
+                      <button onclick="adjustScore(${c.idx}, 'B', 1)" class="w-10 h-8 rounded-lg bg-rose-600 font-extrabold text-white hover:bg-rose-700">+1</button>
+                    </div>
+                  </div>
+                </div>
+              ` : `
+                <div class="py-8 text-center text-slate-400">
+                  <p class="font-bold text-sm">현재 배정된 경기가 없습니다.</p>
+                  ${league.mode === 'random' ? `<button onclick="generateNextRandomForCourt(${c.idx})" class="mt-3 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl">+ 다음 경기 생성</button>` : ''}
+                </div>
+              `}
+            </div>
+
+            <!-- 다음 대기 순번 (NEXT / ON DECK) 전광판 바 -->
+            <div class="bg-amber-50 border-t-2 border-amber-200 px-5 py-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 bg-amber-500 text-white text-[11px] font-black rounded-md">NEXT 다음순번</span>
+              </div>
+              <div class="text-right flex-1">
+                ${nxt ? `
+                  <span class="font-extrabold text-sm sm:text-base text-slate-900">${nxt.teamA.name}</span>
+                  <span class="mx-1.5 text-xs font-black text-amber-600">VS</span>
+                  <span class="font-extrabold text-sm sm:text-base text-slate-900">${nxt.teamB.name}</span>
+                ` : `
+                  <span class="text-xs font-bold text-slate-400">대기 중인 다음 경기가 없습니다</span>
+                `}
+              </div>
+            </div>
+          </div>`;
+      });
+
+      // 순위표 렌더링 (승점 -> 득실차 -> 다득점 순 정렬)
+      const sorted = [...league.entities].sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        const diffA = a.gf - a.ga, diffB = b.gf - b.ga;
+        if (diffB !== diffA) return diffB - diffA;
+        return b.gf - a.gf;
+      });
+
+      const tbody = document.getElementById('standings-tbody');
+      tbody.innerHTML = '';
+      sorted.forEach((ent, idx) => {
+        const diff = ent.gf - ent.ga;
+        const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 text-center font-extrabold">${rankBadge}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${ent.name}</td>
+            <td class="py-3 px-3 text-center text-slate-600">${ent.played}</td>
+            <td class="py-3 px-3 text-center font-bold text-blue-600">${ent.w}</td>
+            <td class="py-3 px-3 text-center text-slate-500">${ent.d}</td>
+            <td class="py-3 px-3 text-center text-rose-500">${ent.l}</td>
+            <td class="py-3 px-3 text-center font-semibold ${diff > 0 ? 'text-emerald-600' : diff < 0 ? 'text-rose-500' : 'text-slate-500'}">${diff > 0 ? '+' + diff : diff}</td>
+            <td class="py-3 px-4 text-center font-black text-slate-900">${ent.pts}</td>
+          </tr>`;
+      });
+
+      // 최근 종료 경기 로그 렌더링
+      const recentList = document.getElementById('recent-matches-list');
+      recentList.innerHTML = league.completedMatches.length === 0
+        ? '<p class="text-center text-slate-400 py-8 text-xs">아직 종료된 경기가 없습니다.</p>'
+        : league.completedMatches.map(m => `
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
+              <div>
+                <span class="text-[11px] font-bold text-blue-600">${m.courtNum}코트 · ${m.finishedAt}</span>
+                <div class="font-bold text-slate-800 text-xs mt-0.5">${m.teamA} <span class="text-slate-400">vs</span> ${m.teamB}</div>
+              </div>
+              <div class="font-black text-sm bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+                ${m.scoreA} : ${m.scoreB}
+              </div>
+            </div>`).join('');
+    }
+
+    // 엑셀(CSV) 내보내기
+    window.exportStandingsCSV = () => {
+      const league = leaguesMap[currentLeagueId];
+      if (!league) return;
+      let csv = "\uFEFF순위,이름,경기수,승,무,패,득점,실점,득실차,승점\n";
+      const sorted = [...league.entities].sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga));
+      sorted.forEach((e, i) => {
+        csv += `${i + 1},"${e.name}",${e.played},${e.w},${e.d},${e.l},${e.gf},${e.ga},${e.gf - e.ga},${e.pts}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${league.title}_순위표.csv`;
+      link.click();
+    };
+
+    // 초기 아이콘 렌더링
+    lucide.createIcons();
+  </script>
+</body>
+</html>
